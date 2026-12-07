@@ -5,7 +5,7 @@ on:
   push:
     branches: [main, master]
     paths:
-      - 'laporan-keuangan-1.0.zip'
+      - 'laporan_keuangan_local_v1.2.0.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -23,10 +23,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_PATH="laporan-keuangan-1.0.zip"
+          ZIP_PATH="laporan_keuangan_local_v1.2.0.zip"
           if [[ ! -f "$ZIP_PATH" ]]; then
             echo "ERROR: $ZIP_PATH tidak ditemukan di root repository."
-            echo "Upload file ZIP project ke root repository dengan nama tersebut."
             exit 1
           fi
           rm -rf _source android-project
@@ -38,9 +37,7 @@ jobs:
             exit 1
           fi
           PROJECT_ROOT="$(dirname "${PUBSPEC_FILES[0]}")"
-          test -f "$PROJECT_ROOT/lib/main.dart" || {
-            echo "ERROR: lib/main.dart tidak ditemukan."; exit 1;
-          }
+          test -f "$PROJECT_ROOT/lib/main.dart"
           mkdir -p android-project
           cp -a "$PROJECT_ROOT"/. android-project/
           echo "Project berhasil disiapkan dari ZIP."
@@ -51,16 +48,18 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Penting: packages diisi eksplisit agar action tidak mencoba memasang paket lama "tools".
       - name: Set up Android SDK 36
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools,platforms;android-36,build-tools;36.0.0'
 
-      - name: Install Android SDK Platform 36
+      - name: Accept Android SDK licenses and verify packages
         shell: bash
         run: |
           set -euo pipefail
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
-          sdkmanager --list_installed | grep -E 'platforms;android-36|build-tools;36.0.0'
+          sdkmanager --list_installed | grep -E 'platform-tools|platforms;android-36|build-tools;36.0.0'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -79,17 +78,16 @@ jobs:
           set -euo pipefail
           if [[ -f android/app/build.gradle.kts ]]; then
             sed -i -E '/^[[:space:]]*compileSdk[[:space:]]*=/s/=.*/= 36/' android/app/build.gradle.kts
-            grep -n 'compileSdk' android/app/build.gradle.kts
             grep -Eq 'compileSdk[[:space:]]*=[[:space:]]*36' android/app/build.gradle.kts
           elif [[ -f android/app/build.gradle ]]; then
             sed -i -E '/^[[:space:]]*compileSdkVersion[[:space:]]+/s/compileSdkVersion.*/compileSdkVersion 36/' android/app/build.gradle
             sed -i -E '/^[[:space:]]*compileSdk[[:space:]]+/s/compileSdk.*/compileSdk 36/' android/app/build.gradle
-            grep -n 'compileSdk' android/app/build.gradle
             grep -Eq 'compileSdk(Version)?[[:space:]]+36' android/app/build.gradle
           else
-            echo "ERROR: File konfigurasi android/app/build.gradle(.kts) tidak ditemukan."
+            echo "ERROR: konfigurasi android/app/build.gradle(.kts) tidak ditemukan."
             exit 1
           fi
+          grep -n 'compileSdk' android/app/build.gradle* 2>/dev/null || true
 
       - name: Get dependencies
         working-directory: android-project
