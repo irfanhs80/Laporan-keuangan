@@ -112,7 +112,55 @@ jobs:
       - name: Get Flutter dependencies
         working-directory: android-project
         run: flutter pub get
+      - name: Fix compileSdk plugin file_picker
+        working-directory: android-project
+        shell: bash
+        run: |
+          set -euo pipefail
 
+          PUB_CACHE="${PUB_CACHE:-$HOME/.pub-cache}"
+
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          cache = Path(os.environ.get(
+              "PUB_CACHE",
+              str(Path.home() / ".pub-cache")
+          ))
+
+          matches = list(cache.glob(
+              "hosted/pub.dev/file_picker-*/android/build.gradle"
+          )) + list(cache.glob(
+              "hosted/pub.dev/file_picker-*/android/build.gradle.kts"
+          ))
+
+          if not matches:
+              raise SystemExit(
+                  "ERROR: Gradle file Android file_picker tidak ditemukan."
+              )
+
+          for file in matches:
+              content = file.read_text()
+
+              updated = re.sub(
+                  r'(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)(?:flutter\.compileSdkVersion|34)\b',
+                  r'\g<1>36',
+                  content
+              )
+
+              if updated != content:
+                  file.write_text(updated)
+                  print(f"compileSdk diperbarui: {file}")
+              else:
+                  print(f"Tidak ada pola SDK 34 yang cocok: {file}")
+
+              print("\n".join(
+                  line for line in file.read_text().splitlines()
+                  if "compileSdk" in line
+              ))
+          PY
       - name: Build release APK
         working-directory: android-project
         run: flutter build apk --release
