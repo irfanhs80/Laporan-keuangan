@@ -6,7 +6,7 @@ on:
   push:
     branches: [main, master]
     paths:
-      - 'laporan_keuangan_local_v1.2.0.zip'
+      - 'laporan_keuangan-1.0.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_PATH="laporan_keuangan_local_v1.2.0.zip"
+          ZIP_PATH="laporan_keuangan-1.0.zip"
           if [[ ! -f "$ZIP_PATH" ]]; then
             echo "ERROR: $ZIP_PATH tidak ditemukan di root repository."
             echo "Upload file ZIP project ke root repository dengan nama tersebut."
@@ -64,7 +64,7 @@ jobs:
 
       - name: Generate Android platform files
         working-directory: android-project
-        run: flutter create --platforms=android --org id.radiodewianjani .
+        run: flutter create --platforms=android --org id.putrarinjani .
 
       - name: Get dependencies
         working-directory: android-project
